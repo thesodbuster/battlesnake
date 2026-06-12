@@ -15,10 +15,10 @@ final class Battlesnake
 
         return [
             'apiversion' => '1',
-            'author' => '', // TODO: Your Battlesnake username
-            'color' => '#888888', // TODO: Choose color (hex, e.g. #FF5733)
-            'head' => 'default', // TODO: Choose head
-            'tail' => 'default', // TODO: Choose tail
+            'author' => 'Jacob Reichle', // TODO: Your Battlesnake username
+            'color' => '#006778', // TODO: Choose color (hex, e.g. #FF5733)
+            'head' => 'tiger-king', // TODO: Choose head
+            'tail' => 'weight', // TODO: Choose tail
         ];
     }
 
@@ -40,35 +40,16 @@ final class Battlesnake
      */
     public static function move(array $gameState): array
     {
+        // Array of possible moves - default to safe
         $isMoveSafe = [
             'up' => true,
             'down' => true,
             'left' => true,
             'right' => true,
         ];
-
-        $myHead = $gameState['you']['body'][0];
-        $myNeck = $gameState['you']['body'][1];
-
-        if ($myNeck['x'] < $myHead['x']) {
-            $isMoveSafe['left'] = false;
-        } elseif ($myNeck['x'] > $myHead['x']) {
-            $isMoveSafe['right'] = false;
-        } elseif ($myNeck['y'] < $myHead['y']) {
-            $isMoveSafe['down'] = false;
-        } elseif ($myNeck['y'] > $myHead['y']) {
-            $isMoveSafe['up'] = false;
-        }
-
-        // TODO: Step 1 - Prevent moving out of bounds
-        // $boardWidth = $gameState['board']['width'];
-        // $boardHeight = $gameState['board']['height'];
-
-        // TODO: Step 2 - Prevent colliding with yourself
-        // $myBody = $gameState['you']['body'];
-
-        // TODO: Step 3 - Prevent colliding with other Battlesnakes
-        // $opponents = $gameState['board']['snakes'];
+        // Basic survival protocol
+        Battlesnake::basicSurvivalProtocol($gameState, $isMoveSafe);
+    
 
         $safeMoves = [];
         foreach ($isMoveSafe as $move => $safe) {
@@ -91,6 +72,82 @@ final class Battlesnake
         $turn = $gameState['turn'] ?? '?';
         error_log("MOVE {$turn}: {$nextMove}");
 
-        return ['move' => $nextMove];
+        $shouts = [
+            "SHOUT 1",
+            "SHOUT 2",
+            "SHOUT 3"
+        ];
+
+        return [
+            'move' => $nextMove,
+            'shout' => Battlesnake::randomShout($shouts)
+        ];
+    }
+
+    /**
+     * Function to determine safe directions based on previous turn's matrix
+     * @param array $gameState
+     * @param array $isMoveSafe - Address of this array to write to
+     * @return void
+     */
+    public static function basicSurvivalProtocol (array $gameState, &$isMoveSafe) {
+        // Useful board variables
+        $boardHeight = $gameState['board']['height'];
+        $boardWidth = $gameState['board']['width'];
+        // (x,y) position of my Michael's head
+        $myHead = $gameState['you']['head'];
+
+        // Matrix that represents every tile on the board
+        $theMatrix = array_fill(0, $boardWidth, array_fill(0, $boardHeight, 0));
+
+        // Plot every snake on the board except for their tails
+        foreach ($gameState['board']['snakes'] as $snake) {
+            // Get the length of the current snake and starting index
+            $snekIndex = 0;
+            $snekLength = $snake['length'];
+            while ($snekIndex < $snekLength) {
+                // (x,y) variable of the snake body part
+                $snekPosition = $snake['body'][$snekIndex];
+
+                // Set the corresponding (x,y) position on the matrix to occupied
+                $theMatrix[$snekPosition['x']][$snekPosition['y']] = 1;
+
+                // Increase current iteration index
+                $snekIndex++;
+            }
+        }
+
+        // Using our matrix, check which direction is favorable
+        // This is where a decion order / priority should be inserted, for now it will just prioritize 
+        // going right, then clockwise from there
+        // See if we can go right
+        if (!isset($theMatrix[$myHead['x'] + 1][$myHead['y']]) || $theMatrix[$myHead['x'] + 1][$myHead['y']] == 1) {
+            // We cannot go right
+            $isMoveSafe['right'] = false;
+        }
+        if (!isset($theMatrix[$myHead['x'] - 1][$myHead['y']]) || $theMatrix[$myHead['x'] - 1][$myHead['y']] == 1) {
+            // We cannot go right
+            $isMoveSafe['left'] = false;
+        }
+        if (!isset($theMatrix[$myHead['x']][$myHead['y'] + 1]) || $theMatrix[$myHead['x']][$myHead['y'] + 1] == 1) {
+            // We cannot go right
+            $isMoveSafe['up'] = false;
+        }
+        if (!isset($theMatrix[$myHead['x']][$myHead['y'] - 1]) || $theMatrix[$myHead['x']][$myHead['y'] - 1] == 1) {
+            // We cannot go right
+            $isMoveSafe['down'] = false;
+        }
+    }
+
+    /**
+     * Get a random shout and return it
+     * @param array shouts
+     * @return string shout
+     */
+    public static function randomShout(array $shouts) {
+
+        // Return a random index of the array
+        $randomKey = array_rand($shouts);
+        return $shouts[$randomKey];
     }
 }
